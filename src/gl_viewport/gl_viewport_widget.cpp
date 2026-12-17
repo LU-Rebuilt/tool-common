@@ -126,7 +126,14 @@ void BaseGLViewport::resizeGL(int w, int h) {
 }
 
 void BaseGLViewport::paintGL() {
+    // The window is composited using the alpha channel of this framebuffer.
+    // Alpha blending would also blend the alpha channel and leave values
+    // below 1 wherever a half-transparent mesh is drawn, so the desktop would
+    // show through the window (seen on Wayland). Clear alpha to 1 and do not
+    // write alpha after that.
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     camera_.applyGLTransform();
