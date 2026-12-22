@@ -45,14 +45,14 @@ void OrbitCamera::applyGLTransform() const {
     glTranslatef(-centerX, -centerY, -centerZ);
 }
 
+// The camera position and axes are the inverse of applyGLTransform(): change
+// the two together, or picking no longer matches what is drawn.
 void OrbitCamera::getPosition(float* out) const {
-    float yr = yaw * static_cast<float>(M_PI) / 180.0f;
-    float pr = pitch * static_cast<float>(M_PI) / 180.0f;
-    float sy = std::sin(yr), cy = std::cos(yr);
-    float sp = std::sin(pr), cp = std::cos(pr);
-    out[0] = centerX + distance * cp * sy - panX * cy;
-    out[1] = centerY + distance * sp + panY;
-    out[2] = centerZ + distance * cp * cy + panX * sy;
+    float fwd[3], right[3], up[3];
+    getBasis(fwd, right, up);
+    const float center[3] = {centerX, centerY, centerZ};
+    for (int k = 0; k < 3; ++k)
+        out[k] = center[k] - distance * fwd[k] - panX * right[k] - panY * up[k];
 }
 
 void OrbitCamera::getBasis(float* fwd, float* right, float* up) const {
@@ -60,11 +60,9 @@ void OrbitCamera::getBasis(float* fwd, float* right, float* up) const {
     float pr = pitch * static_cast<float>(M_PI) / 180.0f;
     float sy = std::sin(yr), cy = std::cos(yr);
     float sp = std::sin(pr), cp = std::cos(pr);
-    fwd[0] = -cp * sy; fwd[1] = -sp; fwd[2] = -cp * cy;
-    right[0] = cy; right[1] = 0; right[2] = -sy;
-    up[0] = right[1]*fwd[2] - right[2]*fwd[1];
-    up[1] = right[2]*fwd[0] - right[0]*fwd[2];
-    up[2] = right[0]*fwd[1] - right[1]*fwd[0];
+    fwd[0] = cp * sy; fwd[1] = -sp; fwd[2] = -cp * cy;
+    right[0] = cy; right[1] = 0; right[2] = sy;
+    up[0] = sp * sy; up[1] = cp; up[2] = -sp * cy;
 }
 
 } // namespace gl_viewport
