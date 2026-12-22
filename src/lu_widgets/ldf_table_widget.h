@@ -17,9 +17,13 @@ public:
     void clear();
 
 signals:
-    void entry_added();
+    // Sent for the user's changes only. The table shows the change already; the owner has to
+    // apply it to its data.
+    void entry_added();  // appended: key "new_key", WString, empty value
     void entry_removed(int row);
-    void entry_edited(int row, const QString& key, const QString& raw_value);
+    void key_edited(int row, const std::string& key);
+    void type_edited(int row, int type_id);
+    void value_edited(int row, const std::string& raw_value);
 
 private slots:
     void on_add();

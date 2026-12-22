@@ -11,7 +11,7 @@ Part of the [LU-Rebuilt](https://github.com/LU-Rebuilt) project.
 | Library | Description | Dependencies |
 |---------|-------------|--------------|
 | **qt_common** | Qt6 file browser widget | Qt6::Widgets |
-| **lu_widgets** | LDF config table editor, Vec3/Quat editors | Qt6::Widgets, lu_assets |
+| **lu_widgets** | LDF config table editor, float and Vec3/Quat editors | Qt6::Widgets, lu_assets |
 | **gl_viewport** | OpenGL 3D viewport with orbit camera, ray picking, mesh rendering | Qt6, OpenGL |
 
 ## Usage

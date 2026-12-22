@@ -1,8 +1,8 @@
 #pragma once
 
+#include "float_spin_box.h"
 #include "netdevil/zone/luz/luz_types.h"
 #include <QWidget>
-#include <QDoubleSpinBox>
 
 namespace lu_widgets {
 
@@ -17,10 +17,10 @@ public:
     lu::assets::Quat get_quat() const;
 
 signals:
-    void value_changed();
+    void value_changed();  // the user changed a component (not sent for a mere focus change)
 
 private:
-    QDoubleSpinBox* spins_[4]{};
+    FloatSpinBox* spins_[4]{};
     int components_;
 };
 

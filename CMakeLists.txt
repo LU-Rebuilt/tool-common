@@ -36,6 +36,7 @@ endif()
 if(Qt6_FOUND AND TARGET lu_assets)
     add_library(lu_widgets STATIC
         src/lu_widgets/ldf_table_widget.h src/lu_widgets/ldf_table_widget.cpp
+        src/lu_widgets/float_spin_box.h src/lu_widgets/float_spin_box.cpp
         src/lu_widgets/vec_edit_widget.h src/lu_widgets/vec_edit_widget.cpp
     )
     target_link_libraries(lu_widgets PUBLIC Qt6::Widgets lu_assets)

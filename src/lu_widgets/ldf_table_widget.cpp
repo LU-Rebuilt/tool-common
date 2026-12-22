@@ -4,15 +4,24 @@
 #include <QHeaderView>
 #include <QComboBox>
 #include <QStyledItemDelegate>
-#include <algorithm>
 
 namespace lu_widgets {
 
-static QString sanitize(const std::string& s) {
-    QString qs = QString::fromLatin1(s.data(), static_cast<int>(s.size()));
-    qs.replace(QChar('\0'), ", ");
-    qs.replace(QChar('\x1d'), " | "); // U+001D Group Separator used as list delimiter in WString LDF values
+// Values use control characters as list delimiters (U+001D, U+001F). They are shown as the
+// matching "control picture" (U+2400 and up), so they can be seen, kept and typed in an edit.
+static QString to_cell(const std::string& s) {
+    QString qs = QString::fromStdString(s);
+    for (QChar& c : qs) {
+        if (c.unicode() < 0x20) c = QChar(0x2400 + c.unicode());
+    }
     return qs;
+}
+
+static std::string from_cell(QString qs) {
+    for (QChar& c : qs) {
+        if (c.unicode() >= 0x2400 && c.unicode() < 0x2420) c = QChar(c.unicode() - 0x2400);
+    }
+    return qs.toStdString();
 }
 
 struct LdfTypeInfo {
@@ -34,19 +43,18 @@ static constexpr LdfTypeInfo LDF_TYPES[] = {
 
 static constexpr int LDF_TYPE_COUNT = sizeof(LDF_TYPES) / sizeof(LDF_TYPES[0]);
 
-static QString ldf_type_display(uint8_t type) {
+static QString ldf_type_display(int type) {
     for (int i = 0; i < LDF_TYPE_COUNT; ++i) {
         if (LDF_TYPES[i].id == type)
             return QString("%1 (%2)").arg(LDF_TYPES[i].name).arg(type);
     }
+    if (type == -1) return "None (-1)";  // the entry has no "type:" part
     return QString("Unknown (%1)").arg(type);
 }
 
-static int ldf_type_to_combo_index(uint8_t type) {
-    for (int i = 0; i < LDF_TYPE_COUNT; ++i) {
-        if (LDF_TYPES[i].id == type) return i;
-    }
-    return 0;
+// The number in "Name (number)".
+static int ldf_type_from_display(const QString& text) {
+    return text.mid(text.lastIndexOf('(') + 1).chopped(1).toInt();
 }
 
 class LdfTypeDelegate : public QStyledItemDelegate {
@@ -72,7 +80,9 @@ public:
                 return;
             }
         }
-        combo->setCurrentIndex(0);
+        // A type not in the list: offer it too, so that opening the editor does not change it.
+        combo->addItem(text);
+        combo->setCurrentIndex(combo->count() - 1);
     }
 
     void setModelData(QWidget* editor, QAbstractItemModel* model,
@@ -105,13 +115,11 @@ LdfTableWidget::LdfTableWidget(QWidget* parent) : QWidget(parent) {
 
     connect(add_btn_, &QPushButton::clicked, this, &LdfTableWidget::on_add);
     connect(remove_btn_, &QPushButton::clicked, this, &LdfTableWidget::on_remove);
-    connect(table_, &QTableWidget::cellChanged, this, [this](int row, int) {
-        if (row >= 0 && row < table_->rowCount()) {
-            QString key = table_->item(row, 0) ? table_->item(row, 0)->text() : "";
-            int col = table_->columnCount() - 1;
-            QString val = table_->item(row, col) ? table_->item(row, col)->text() : "";
-            emit entry_edited(row, key, val);
-        }
+    connect(table_, &QTableWidget::cellChanged, this, [this](int row, int col) {
+        const QString text = table_->item(row, col)->text();
+        if (col == 0) emit key_edited(row, from_cell(text));
+        else if (col == 1) emit type_edited(row, ldf_type_from_display(text));
+        else emit value_edited(row, from_cell(text));
     });
 }
 
@@ -123,9 +131,9 @@ void LdfTableWidget::set_entries(const std::vector<lu::assets::LdfEntry>& entrie
     table_->setRowCount(static_cast<int>(entries.size()));
     for (int i = 0; i < static_cast<int>(entries.size()); ++i) {
         auto& e = entries[i];
-        table_->setItem(i, 0, new QTableWidgetItem(sanitize(e.key)));
-        table_->setItem(i, 1, new QTableWidgetItem(ldf_type_display(static_cast<uint8_t>(e.type))));
-        table_->setItem(i, 2, new QTableWidgetItem(sanitize(e.raw_value)));
+        table_->setItem(i, 0, new QTableWidgetItem(to_cell(e.key)));
+        table_->setItem(i, 1, new QTableWidgetItem(ldf_type_display(e.type == lu::assets::LdfType::Unknown ? e.type_id : static_cast<int>(e.type))));
+        table_->setItem(i, 2, new QTableWidgetItem(to_cell(e.raw_value)));
     }
     table_->blockSignals(false);
 }
@@ -137,16 +145,16 @@ void LdfTableWidget::set_config(const lu::assets::LdfConfig& config) {
     table_->setItemDelegateForColumn(1, new LdfTypeDelegate(table_));
     table_->setRowCount(static_cast<int>(config.size()));
     for (int i = 0; i < static_cast<int>(config.size()); ++i) {
-        table_->setItem(i, 0, new QTableWidgetItem(sanitize(config[i].first)));
+        table_->setItem(i, 0, new QTableWidgetItem(to_cell(config[i].first)));
         const auto& val = config[i].second;
         auto colon = val.find(':');
         if (colon != std::string::npos) {
-            uint8_t type_id = static_cast<uint8_t>(std::atoi(val.substr(0, colon).c_str()));
+            int type_id = std::atoi(val.substr(0, colon).c_str());
             table_->setItem(i, 1, new QTableWidgetItem(ldf_type_display(type_id)));
-            table_->setItem(i, 2, new QTableWidgetItem(sanitize(val.substr(colon + 1))));
+            table_->setItem(i, 2, new QTableWidgetItem(to_cell(val.substr(colon + 1))));
         } else {
-            table_->setItem(i, 1, new QTableWidgetItem(ldf_type_display(255)));
-            table_->setItem(i, 2, new QTableWidgetItem(sanitize(val)));
+            table_->setItem(i, 1, new QTableWidgetItem(ldf_type_display(-1)));
+            table_->setItem(i, 2, new QTableWidgetItem(to_cell(val)));
         }
     }
     table_->blockSignals(false);
@@ -161,12 +169,8 @@ void LdfTableWidget::on_add() {
     table_->blockSignals(true);
     table_->insertRow(row);
     table_->setItem(row, 0, new QTableWidgetItem("new_key"));
-    if (table_->columnCount() == 3) {
-        table_->setItem(row, 1, new QTableWidgetItem(ldf_type_display(0)));
-        table_->setItem(row, 2, new QTableWidgetItem(""));
-    } else {
-        table_->setItem(row, 1, new QTableWidgetItem(""));
-    }
+    table_->setItem(row, 1, new QTableWidgetItem(ldf_type_display(0)));
+    table_->setItem(row, 2, new QTableWidgetItem(""));
     table_->blockSignals(false);
     emit entry_added();
 }
@@ -174,8 +178,8 @@ void LdfTableWidget::on_add() {
 void LdfTableWidget::on_remove() {
     int row = table_->currentRow();
     if (row < 0) return;
-    emit entry_removed(row);
     table_->removeRow(row);
+    emit entry_removed(row);
 }
 
 } // namespace lu_widgets
