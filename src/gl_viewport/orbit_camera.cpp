@@ -10,6 +10,12 @@
 
 namespace gl_viewport {
 
+float viewAngle(float aspect) {
+    if (aspect >= 1.0f || aspect <= 0.0f) return 45.0f;
+    const float half = 22.5f * static_cast<float>(M_PI) / 180.0f;
+    return 2.0f * std::atan(std::tan(half) / aspect) * 180.0f / static_cast<float>(M_PI);
+}
+
 void OrbitCamera::orbit(int dx, int dy) {
     yaw += dx * 0.5f;
     pitch += dy * 0.5f;

@@ -3,6 +3,10 @@
 
 namespace gl_viewport {
 
+// Height of the view in degrees: 45, and more in a view that is higher than wide, so that what
+// fits its height fits its width too.
+float viewAngle(float aspect);
+
 struct OrbitCamera {
     float yaw = 30.0f;       // degrees
     float pitch = 25.0f;     // degrees

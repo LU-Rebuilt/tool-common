@@ -124,7 +124,7 @@ void BaseGLViewport::resizeGL(int w, int h) {
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
     float aspect = (h > 0) ? static_cast<float>(w) / h : 1.0f;
-    glSetPerspective(45.0f, aspect, 1.0f, 100000.0f);
+    glSetPerspective(viewAngle(aspect), aspect, 1.0f, 100000.0f);
     glMatrixMode(GL_MODELVIEW);
 }
 

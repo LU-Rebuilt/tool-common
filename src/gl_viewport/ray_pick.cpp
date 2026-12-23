@@ -32,7 +32,7 @@ void unprojectMouseRay(int mouseX, int mouseY, int viewW, int viewH,
                         const OrbitCamera& camera,
                         float* rayOrigin, float* rayDir) {
     float aspect = (viewH > 0) ? static_cast<float>(viewW) / viewH : 1.0f;
-    float tanHalf = std::tan(45.0f * 0.5f * static_cast<float>(M_PI) / 180.0f);
+    float tanHalf = std::tan(viewAngle(aspect) * 0.5f * static_cast<float>(M_PI) / 180.0f);
     float nx = (2.0f * mouseX / viewW - 1.0f) * aspect * tanHalf;
     float ny = (1.0f - 2.0f * mouseY / viewH) * tanHalf;
 
