@@ -114,6 +114,9 @@ void BaseGLViewport::initializeGL() {
     glEnable(GL_POLYGON_OFFSET_FILL);
     glPolygonOffset(1.0f, 1.0f);
     onInitGL();
+    // Qt makes a new context when the widget comes into a window that is already shown, and
+    // calls this again, but not resizeGL.
+    resizeGL(static_cast<int>(width() * devicePixelRatio()), static_cast<int>(height() * devicePixelRatio()));
 }
 
 void BaseGLViewport::resizeGL(int w, int h) {
