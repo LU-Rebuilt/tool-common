@@ -38,25 +38,10 @@ jobs:
           fi
           echo "All commits follow conventional commit format."
 
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04
-            name: Linux
-          - os: windows-latest
-            name: Windows
-          - os: macos-15
-            name: macOS ARM64
-            cmake_extra: ""
-          - os: macos-15
-            name: macOS x86_64 (cross)
-            cmake_extra: -DCMAKE_OSX_ARCHITECTURES=x86_64
-
-    name: ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
-
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -66,15 +51,56 @@ jobs:
           version: '6.7.*'
           cache: true
 
-      - name: Install dependencies (Linux)
-
-        if: runner.os == 'Linux'
+      - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y libgl1-mesa-dev
 
       - name: Configure
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=${{ env.Qt6_DIR }}
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+  windows:
+    name: Windows
+    needs: linux
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.7.*'
+          cache: true
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=${{ env.Qt6_DIR }}
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+  macos:
+    name: macOS (x86_64 and arm64)
+    needs: linux
+    # Intel machines: GitHub reports a capacity shortage only for its arm64 Macs, whose jobs are
+    # cancelled when no machine turns up. Xcode builds both architectures here. Not macos-26: its SDK has no AGL, which Qt 6.7 links.
+    runs-on: macos-15-intel
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.7.*'
+          cache: true
+
+      # Homebrew's libraries are for one architecture only; the system's are for both.
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=${{ env.Qt6_DIR }} "-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64" "-DCMAKE_IGNORE_PREFIX_PATH=/usr/local;/opt/homebrew"
 
       - name: Build
         run: cmake --build build --config Release --parallel
