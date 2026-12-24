@@ -98,6 +98,11 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel 4
 
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --build-config Release --output-on-failure
+
   windows:
     name: Windows
     needs: linux
@@ -117,6 +122,11 @@ jobs:
 
       - name: Build
         run: cmake --build build --config Release --parallel 4
+
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --build-config Release --output-on-failure
 
   macos:
     name: macOS (x86_64 and arm64)
@@ -141,3 +151,8 @@ jobs:
 
       - name: Build
         run: cmake --build build --config Release --parallel 4
+
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --build-config Release --output-on-failure

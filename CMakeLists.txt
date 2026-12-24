@@ -21,6 +21,8 @@ if(Qt6_FOUND)
     add_library(qt_common STATIC
         src/qt_common/file_browser.h
         src/qt_common/file_browser.cpp
+        src/qt_common/appearance.h
+        src/qt_common/appearance.cpp
     )
     target_link_libraries(qt_common PUBLIC Qt6::Widgets)
     target_compile_features(qt_common PUBLIC cxx_std_20)
@@ -28,6 +30,13 @@ if(Qt6_FOUND)
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/qt_common>
     )
     add_library(tool_common::qt_common ALIAS qt_common)
+
+    if(TOOL_COMMON_IS_TOP_LEVEL)
+        enable_testing()
+        add_executable(appearance_tests tests/appearance_tests.cpp)
+        target_link_libraries(appearance_tests PRIVATE qt_common)
+        add_test(NAME appearance_tests COMMAND appearance_tests)
+    endif()
 else()
     message(STATUS "Skipping qt_common (Qt6 not found)")
 endif()
