@@ -94,8 +94,9 @@ jobs:
       - name: Configure
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=${{ env.Qt6_DIR }}
 
+      # With a number: without one, make starts every file at once and the machine can run out of memory
       - name: Build
-        run: cmake --build build --config Release --parallel
+        run: cmake --build build --config Release --parallel 4
 
   windows:
     name: Windows
@@ -115,7 +116,7 @@ jobs:
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=${{ env.Qt6_DIR }}
 
       - name: Build
-        run: cmake --build build --config Release --parallel
+        run: cmake --build build --config Release --parallel 4
 
   macos:
     name: macOS (x86_64 and arm64)
@@ -139,4 +140,4 @@ jobs:
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=${{ env.Qt6_DIR }} "-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64" "-DCMAKE_IGNORE_PREFIX_PATH=/usr/local;/opt/homebrew"
 
       - name: Build
-        run: cmake --build build --config Release --parallel
+        run: cmake --build build --config Release --parallel 4
