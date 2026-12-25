@@ -81,6 +81,12 @@ if(Qt6_FOUND AND OpenGL_FOUND)
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/gl_viewport>
     )
     add_library(tool_common::gl_viewport ALIAS gl_viewport)
+
+    if(TOOL_COMMON_IS_TOP_LEVEL)
+        add_executable(camera_tests tests/camera_tests.cpp)
+        target_link_libraries(camera_tests PRIVATE gl_viewport)
+        add_test(NAME camera_tests COMMAND camera_tests)
+    endif()
 else()
     message(STATUS "Skipping gl_viewport (Qt6 or OpenGL not found)")
 endif()
